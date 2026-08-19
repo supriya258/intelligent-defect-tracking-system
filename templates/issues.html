@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>BugFlow — Issues</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #0f0d18; --panel: #17131f; --card: #1c1826; --card-border: #2e2740;
+      --moss: #7ee081; --amber: #ffb84d; --coral: #ff7a6b; --text: #f1eef7; --muted: #948da8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background: var(--ink);
+      color: var(--text);
+      padding: 40px;
+    }
+    .container { max-width: 900px; margin: auto; }
+    h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 24px;
+      margin: 0 0 4px;
+    }
+    .sub {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--muted);
+      font-size: 12.5px;
+      margin: 0 0 24px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    th {
+      text-align: left;
+      padding: 13px 16px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: rgba(255,255,255,0.02);
+      border-bottom: 1px solid var(--card-border);
+    }
+    td {
+      padding: 14px 16px;
+      font-size: 14px;
+      border-bottom: 1px solid var(--card-border);
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: #241f33; }
+    .id-pill {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--coral);
+      font-weight: 600;
+    }
+    .pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .sev-Critical { background: rgba(255,122,107,0.15); color: var(--coral); }
+    .sev-Major { background: rgba(255,184,77,0.15); color: var(--amber); }
+    .sev-Minor { background: rgba(126,224,129,0.15); color: var(--moss); }
+    .status-pill { font-family: 'JetBrains Mono', monospace; color: var(--muted); font-size: 12.5px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>All Issues</h2>
+    <p class="sub">$ bugflow issues --list</p>
+    <table>
+      <tr><th>ID</th><th>Title</th><th>Priority</th><th>Severity</th><th>Status</th></tr>
+      {% for issue in issues %}
+      <tr>
+        <td class="id-pill">#{{ issue.id }}</td>
+        <td>{{ issue.title }}</td>
+        <td>{{ issue.priority }}</td>
+        <td><span class="pill sev-{{ issue.severity }}">{{ issue.severity }}</span></td>
+        <td><span class="status-pill">{{ issue.status }}</span></td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+</body>
+</html>

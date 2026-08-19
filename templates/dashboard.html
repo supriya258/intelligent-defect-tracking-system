@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>BugFlow — Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink: #0f0d18;
+      --panel: #17131f;
+      --card: #1c1826;
+      --card-border: #2e2740;
+      --card-hover: #241f33;
+      --moss: #7ee081;
+      --amber: #ffb84d;
+      --coral: #ff7a6b;
+      --text: #f1eef7;
+      --muted: #948da8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background: var(--ink);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 34px 34px;
+      z-index: 0;
+    }
+
+    /* ---------- Sidebar ---------- */
+    .sidebar {
+      width: 230px;
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      background: var(--panel);
+      border-right: 1px solid var(--card-border);
+      display: flex;
+      flex-direction: column;
+      z-index: 2;
+    }
+    .brand {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      padding: 24px 24px 4px;
+    }
+    .brand span { color: var(--moss); }
+    .profile-block {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 4px 24px 22px;
+    }
+    .avatar-circle {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--moss), var(--coral));
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      color: #0f0d18;
+      flex-shrink: 0;
+    }
+    .profile-text { min-width: 0; }
+    #usernameLabel {
+      font-size: 13.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #roleBadge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      color: var(--moss);
+      letter-spacing: 0.4px;
+    }
+    .nav { flex: 1; padding: 4px 12px; }
+    .nav button {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 12px 14px;
+      margin-bottom: 4px;
+      color: var(--muted);
+      background: none;
+      border: none;
+      border-radius: 8px;
+      text-align: left;
+      cursor: pointer;
+      font-size: 14px;
+      font-family: 'Inter', sans-serif;
+      font-weight: 500;
+      transition: 0.15s ease;
+    }
+    .nav button:hover { background: var(--card); color: var(--text); }
+    .nav button.active { background: var(--card); color: var(--moss); }
+    .sidebar-footer { padding: 12px; border-top: 1px solid var(--card-border); }
+    .sidebar-footer button {
+      width: 100%;
+      padding: 11px;
+      background: none;
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      color: var(--muted);
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      font-size: 13.5px;
+      transition: 0.15s ease;
+    }
+    .sidebar-footer button:hover { border-color: var(--coral); color: var(--coral); }
+
+    /* ---------- Main ---------- */
+    .main {
+      margin-left: 230px;
+      padding: 36px 40px;
+      position: relative;
+      z-index: 1;
+    }
+    .main h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 26px;
+      margin: 0 0 4px;
+    }
+    .page-sub {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--muted);
+      font-size: 12.5px;
+      margin: 0 0 12px;
+    }
+    .role-welcome {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      margin: 0 0 20px;
+      border-radius: 999px;
+      background: rgba(126, 224, 129, 0.08);
+      border: 1px solid rgba(126, 224, 129, 0.18);
+      color: #ecf8ef;
+      font-size: 12.5px;
+      letter-spacing: 0.1px;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
+    }
+
+    .summary { display: flex; gap: 18px; margin-bottom: 28px; }
+    .box {
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 20px 22px;
+    }
+    .box .num {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+    }
+    .box .label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 4px;
+      letter-spacing: 0.3px;
+    }
+    .box.critical .num { color: var(--coral); }
+    .box.resolved .num { color: var(--moss); }
+
+    /* ---------- Widget grid dashboard ---------- */
+    .widget-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .stat-widget {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .stat-widget .icon {
+      width: 32px; height: 32px;
+      border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+    .stat-widget.total .icon { background: rgba(148,141,168,0.15); color: var(--muted); }
+    .stat-widget.critical .icon { background: rgba(255,122,107,0.15); color: var(--coral); }
+    .stat-widget.progress .icon { background: rgba(255,184,77,0.15); color: var(--amber); }
+    .stat-widget.resolved .icon { background: rgba(126,224,129,0.15); color: var(--moss); }
+    .stat-widget .num {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 26px;
+      font-weight: 700;
+    }
+    .stat-widget .label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.3px;
+    }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 20px 22px;
+    }
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .panel-header h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 15.5px;
+      margin: 0;
+    }
+    .panel-header a {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: var(--moss);
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .panel-header a:hover { text-decoration: underline; }
+
+    .chart-widget { display: flex; align-items: center; gap: 20px; }
+    .chart-legend { display: flex; flex-direction: column; gap: 10px; font-size: 12.5px; }
+    .chart-legend .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 8px; }
+    .chart-legend .row { display: flex; align-items: center; color: var(--muted); }
+    .chart-legend .row b { color: var(--text); margin-left: auto; padding-left: 12px; }
+
+    @media (max-width: 1100px) {
+      .widget-grid { grid-template-columns: repeat(2, 1fr); }
+      .content-grid { grid-template-columns: 1fr; }
+    }
+
+    /* ---------- Trend chart (reported vs resolved) ---------- */
+    .trend-panel { margin-top: 18px; }
+    .trend-toggle {
+      display: flex;
+      gap: 6px;
+      background: var(--ink);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      padding: 3px;
+    }
+    .trend-toggle button {
+      border: none;
+      background: none;
+      color: var(--muted);
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-family: 'JetBrains Mono', monospace;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .trend-toggle button.active { background: var(--card); color: var(--moss); }
+    .trend-legend {
+      display: flex;
+      gap: 18px;
+      margin-bottom: 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .trend-legend .dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; margin-right: 6px; }
+    .trend-chart-scroll { overflow-x: auto; }
+    .trend-bar-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      fill: var(--muted);
+    }
+    .trend-count-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      fill: var(--text);
+    }
+
+    .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .btn {
+      padding: 11px 20px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      transition: transform 0.12s ease, filter 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+    .btn:active { transform: translateY(0); }
+    .btn-primary { background: var(--moss); color: #0f2010; }
+    .btn-coral { background: var(--coral); color: #2a0f0a; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    th {
+      text-align: left;
+      padding: 13px 16px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: rgba(255,255,255,0.02);
+      border-bottom: 1px solid var(--card-border);
+    }
+    td {
+      padding: 14px 16px;
+      font-size: 14px;
+      border-bottom: 1px solid var(--card-border);
+    }
+    tr:last-child td { border-bottom: none; }
+    tbody tr { transition: background 0.12s ease; }
+    tbody tr:hover { background: var(--card-hover); }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .sev-Critical { background: rgba(255,122,107,0.15); color: var(--coral); }
+    .sev-Major { background: rgba(255,184,77,0.15); color: var(--amber); }
+    .sev-Minor { background: rgba(126,224,129,0.15); color: var(--moss); }
+    .status-pill { color: var(--muted); font-family: 'JetBrains Mono', monospace; font-size: 12.5px; }
+    .status-Resolved { color: var(--moss); }
+    .desc-cell {
+      color: var(--muted);
+      font-size: 13px;
+      max-width: 220px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ---------- Issue card list ---------- */
+    .issue-list {
+      display: flex;
+      flex-direction: column;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .issue-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--card-border);
+      transition: background 0.12s ease;
+    }
+    .issue-card:last-child { border-bottom: none; }
+    .issue-card:hover { background: var(--card-hover); }
+    .issue-main { min-width: 0; flex: 1; }
+    .issue-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+    .issue-id {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .issue-title {
+      font-weight: 600;
+      font-size: 15px;
+    }
+    .issue-desc {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .issue-detail-line {
+      margin-top: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.6;
+      word-break: break-word;
+    }
+    .issue-actions-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+    .compact-action {
+      background: transparent;
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: 0.15s ease;
+      font-family: 'Inter', sans-serif;
+    }
+    .compact-action:hover {
+      border-color: var(--moss);
+      color: var(--moss);
+    }
+    .issue-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .row-actions button {
+      background: none;
+      border: 1px solid var(--card-border);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      cursor: pointer;
+      margin-right: 6px;
+      font-family: 'Inter', sans-serif;
+      transition: 0.15s ease;
+    }
+    .row-actions button:hover { border-color: var(--moss); color: var(--moss); }
+    .row-actions button.del:hover { border-color: var(--coral); color: var(--coral); }
+
+    .empty-state {
+      background: var(--card);
+      border: 1px dashed var(--card-border);
+      border-radius: 12px;
+      padding: 40px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* ---------- Modals ---------- */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 10;
+      inset: 0;
+      background: rgba(10,8,16,0.7);
+      backdrop-filter: blur(4px);
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-content {
+      background: var(--panel);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 28px;
+      width: 420px;
+      max-height: 82vh;
+      overflow-y: auto;
+    }
+    .modal-content h3 {
+      font-family: 'Space Grotesk', sans-serif;
+      margin: 0 0 20px;
+      font-size: 19px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .close { font-size: 22px; cursor: pointer; color: var(--muted); line-height: 1; }
+    .close:hover { color: var(--coral); }
+    .modal-content label {
+      display: block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.4px;
+      margin: 14px 0 6px;
+    }
+    .modal-content input, .modal-content select, .modal-content textarea {
+      width: 100%;
+      padding: 11px 13px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 14px;
+      font-family: 'Inter', sans-serif;
+    }
+    .modal-content textarea { resize: vertical; font-family: 'JetBrains Mono', monospace; font-size: 12.5px;min-height: 160px; }
+    .modal-content input:focus, .modal-content select:focus, .modal-content textarea:focus {
+      outline: none;
+      border-color: var(--moss);
+    }
+    .ai-btn {
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px;
+      background: linear-gradient(to right, #6a4fae, #4d6fd1);
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .ai-btn:hover { filter: brightness(1.1); }
+    .ai-note { font-size: 11.5px; color: var(--muted); margin-top: 6px; font-family: 'JetBrains Mono', monospace; }
+    .modal-content button[type="submit"] {
+      width: 100%;
+      margin-top: 22px;
+      padding: 13px;
+      background: var(--moss);
+      border: none;
+      border-radius: 8px;
+      color: #0f2010;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .modal-content button[type="submit"]:hover { filter: brightness(1.08); }
+
+    .user-management-table {
+      width: 100%;
+      margin-top: 6px;
+    }
+    .user-role-select {
+      background: var(--ink);
+      color: var(--text);
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: 'Inter', sans-serif;
+    }
+    .admin-readonly {
+      display: inline-block;
+      color: var(--moss);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(126,224,129,0.12);
+      border: 1px solid rgba(126,224,129,0.2);
+    }
+    .admin-message {
+      display: none;
+      margin: 0 0 16px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      border: 1px solid var(--card-border);
+    }
+    .admin-message.success {
+      display: block;
+      background: rgba(126,224,129,0.08);
+      color: var(--moss);
+      border-color: rgba(126,224,129,0.24);
+    }
+    .admin-message.error {
+      display: block;
+      background: rgba(255,122,107,0.08);
+      color: var(--coral);
+      border-color: rgba(255,122,107,0.2);
+    }
+    .activity-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .activity-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 16px;
+      transition: all 0.2s ease;
+    }
+    .activity-card:hover {
+      background: var(--card-hover);
+      border-color: rgba(126,224,129,0.3);
+    }
+    .activity-content {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .activity-text {
+      flex: 1;
+      font-size: 14px;
+      color: var(--text);
+      line-height: 1.5;
+      word-break: break-word;
+    }
+    .activity-time {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+      font-family: 'JetBrains Mono', monospace;
+      letter-spacing: 0.3px;
+    }
+  </style>
+</head>
+<body>
+  <div class="sidebar">
+    <div class="brand">Bug<span>Flow</span></div>
+    <div class="profile-block">
+      <div class="avatar-circle" id="avatarCircle">?</div>
+      <div class="profile-text">
+        <div id="usernameLabel">User</div>
+        <div id="roleBadge">User</div>
+      </div>
+    </div>
+    <div class="nav">
+      <button id="navDashboard" onclick="showDashboard()">🏠 Dashboard</button>
+      <button id="navProjects" onclick="loadProjects()">📁 Projects</button>
+      <button id="navIssues" onclick="loadIssues()">🐛 Issues</button>
+      <button id="navRecentActivity" onclick="showRecentActivity()">🕘 Recent Activity</button>
+      <button id="navUsers" onclick="showUserManagement()" style="display:none;">👥 User Management</button>
+    </div>
+    <div class="sidebar-footer">
+      <button onclick="logout()">Log out</button>
+    </div>
+  </div>
+
+  <div class="main" id="mainContent"></div>
+
+  <!-- Report / Edit Issue Modal -->
+  <div id="issueModal" class="modal">
+    <div class="modal-content">
+      <h3><span id="issueModalTitle">Report Issue</span><span class="close" onclick="closeModal()">&times;</span></h3>
+      <form onsubmit="return submitIssue(event)">
+        <input type="hidden" name="issue_id">
+        <label>Project</label>
+        <select name="project_id" required></select>
+        <label>Title</label>
+        <input type="text" name="title" placeholder="e.g. Login button unresponsive" required>
+        <label>Description</label>
+        <textarea name="description" placeholder="Vague description is fine — use 'Expand with AI' below" rows="6"></textarea>
+        <button type="button" class="ai-btn" onclick="expandWithAI()">✨ Expand with AI</button>
+        <div class="ai-note" id="aiNote"></div>
+        <label>Priority</label>
+        <select name="priority">
+          <option value="P1">P1 — Urgent</option>
+          <option value="P2" selected>P2 — Normal</option>
+          <option value="P3">P3 — Low</option>
+        </select>
+        <label>Severity</label>
+        <select name="severity">
+          <option value="Critical">Critical</option>
+          <option value="Major" selected>Major</option>
+          <option value="Minor">Minor</option>
+        </select>
+        <label>Status</label>
+        <select name="status">
+          <option value="Reported">Reported</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Resolved">Resolved</option>
+        </select>
+        <button type="submit">Submit</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create Project Modal -->
+  <div id="projectModal" class="modal">
+    <div class="modal-content">
+      <h3>Create Project<span class="close" onclick="closeProjectModal()">&times;</span></h3>
+      <form onsubmit="return submitProject(event)">
+        <label>Name</label>
+        <input type="text" name="name" placeholder="Project name" required>
+        <label>Description</label>
+        <input type="text" name="description" placeholder="Short description">
+        <button type="submit">Create</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="resolutionModal" class="modal">
+    <div class="modal-content">
+      <h3><span id="resolutionModalTitle">Suggested Resolution</span><span class="close" onclick="closeResolutionModal()">&times;</span></h3>
+      <div id="resolutionModalBody" style="white-space: pre-wrap; line-height:1.6; color: var(--text); font-size: 14px;"></div>
+      <button id="saveResolutionButton" type="button" class="btn btn-primary" style="margin-top:18px; width:100%;" onclick="saveResolution()">Save Resolution</button>
+    </div>
+  </div>
+
+  <div id="duplicateModal" class="modal">
+    <div class="modal-content">
+      <h3><span id="duplicateModalTitle">Possible Duplicates</span><span class="close" onclick="closeDuplicateModal()">&times;</span></h3>
+      <div id="duplicateResults" style="line-height:1.6; color: var(--text); font-size:14px;"></div>
+    </div>
+  </div>
+
+<script>
+function authFetch(url, options = {}) {
+  const token = localStorage.getItem("token");
+  if (!token) {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    window.location.href = "/login";
+    return Promise.reject(new Error("no token"));
+  }
+
+  const headers = { ...(options.headers || {}), "Authorization": "Bearer " + token, "Accept": "application/json" };
+  if (options.body !== undefined && !headers["Content-Type"] && !(options.body instanceof FormData)) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  return fetch(url, { ...options, headers }).then(async (res) => {
+    if (res.status === 401) {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+      window.location.href = "/login";
+      return Promise.reject(new Error("Unauthorized"));
+    }
+
+    const contentType = res.headers.get("content-type") || "";
+    if (!contentType.includes("application/json")) {
+      const text = await res.text();
+      if (!res.ok) {
+        throw new Error(text || `Request failed with status ${res.status}`);
+      }
+      throw new Error("Server response was not JSON.");
+    }
+
+    return res;
+  });
+}
+
+function decodeToken() {
+  const token = localStorage.getItem("token");
+  if (!token) return null;
+  try { return JSON.parse(atob(token.split(".")[1])); } catch { return null; }
+}
+
+function getCurrentUserRole() {
+  const payload = decodeToken();
+  if (payload && payload.role) return payload.role;
+  try {
+    const user = JSON.parse(localStorage.getItem("user") || "null");
+    if (user && user.role) return user.role;
+  } catch {}
+  return "Tester";
+}
+
+function getCurrentUsername() {
+  const payload = decodeToken();
+  if (payload && payload.username) return payload.username;
+  try {
+    const user = JSON.parse(localStorage.getItem("user") || "null");
+    if (user && user.username) return user.username;
+  } catch {}
+  return "User";
+}
+
+function getDisplayName() {
+  const username = getCurrentUsername();
+  const displayNames = {
+    admin: "Arun",
+    david: "David",
+    tharun: "Tharun"
+  };
+  const key = String(username || "").trim().toLowerCase();
+  return displayNames[key] || username || "User";
+}
+
+function getCurrentUserId() {
+  const payload = decodeToken();
+  if (payload && payload.sub) return Number(payload.sub);
+  try {
+    const user = JSON.parse(localStorage.getItem("user") || "null");
+    if (user && user.id) return Number(user.id);
+  } catch {}
+  return null;
+}
+
+function canManageProjects() {
+  return getCurrentUserRole() === "Admin";
+}
+
+function applyRoleVisibility() {
+  const isAdmin = canManageProjects();
+  const userNav = document.getElementById("navUsers");
+  if (userNav) userNav.style.display = isAdmin ? "" : "none";
+  document.querySelectorAll("[data-role-project-create]").forEach(button => {
+    button.style.display = isAdmin ? "" : "none";
+  });
+  document.querySelectorAll("[data-role-project-delete]").forEach(button => {
+    button.style.display = isAdmin ? "" : "none";
+  });
+}
+
+function setActiveNav(id) {
+  document.querySelectorAll(".nav button").forEach(b => b.classList.remove("active"));
+  document.getElementById(id)?.classList.add("active");
+}
+
+function escapeHtml(str) {
+  return (str || "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;" }[c]));
+}
+
+async function showDashboard() {
+  setActiveNav("navDashboard");
+  const role = getCurrentUserRole();
+  const displayName = getDisplayName();
+  const welcomeMessage = role === "Admin"
+    ? `👋 Welcome back, ${displayName}! You're managing the BugFlow team and keeping everything on track. 🚀`
+    : role === "Developer"
+      ? `🛠️ Welcome back, ${displayName}! Turn reported bugs into reliable fixes. 🚀`
+      : role === "Tester"
+        ? `🧪 Welcome back, ${displayName}! Find the bugs before they reach the users. 🔍`
+        : "👋 Welcome back! Keep the workflow moving forward.";
+
+  document.getElementById("mainContent").innerHTML = `
+    <div class="toolbar">
+      <div>
+        <h1>Dashboard</h1>
+        <p class="page-sub">$ bugflow status --overview</p>
+        <div class="role-welcome">${escapeHtml(welcomeMessage)}</div>
+      </div>
+      <button class="btn btn-primary" onclick="openModal()">+ Report Issue</button>
+    </div>
+
+    <div class="widget-grid">
+      <div class="stat-widget total"><div class="icon">▦</div><div class="num" id="totalIssues">0</div><div class="label">TOTAL ISSUES</div></div>
+      <div class="stat-widget critical"><div class="icon">⚠</div><div class="num" id="criticalBugs">0</div><div class="label">CRITICAL</div></div>
+      <div class="stat-widget progress"><div class="icon">◔</div><div class="num" id="progressIssues">0</div><div class="label">IN PROGRESS</div></div>
+      <div class="stat-widget resolved"><div class="icon">✓</div><div class="num" id="resolvedIssues">0</div><div class="label">RESOLVED</div></div>
+    </div>
+
+    <div class="content-grid">
+      <div class="panel">
+        <div class="panel-header"><h3>Recent Issues</h3><a onclick="loadIssues()">View all →</a></div>
+        <div id="recentIssues"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><h3>By Severity</h3></div>
+        <div class="chart-widget" id="severityChart"></div>
+      </div>
+    </div>
+
+    <div class="panel trend-panel">
+      <div class="panel-header">
+        <h3>Reported vs Resolved</h3>
+        <div class="trend-toggle">
+          <button id="trendDaily" class="active" onclick="setTrendRange('daily')">Daily</button>
+          <button id="trendWeekly" onclick="setTrendRange('weekly')">Weekly</button>
+        </div>
+      </div>
+      <div class="trend-legend">
+        <span><span class="dot" style="background:#ffb84d"></span>Reported</span>
+        <span><span class="dot" style="background:#7ee081"></span>Resolved</span>
+      </div>
+      <div class="trend-chart-scroll" id="trendChart"></div>
+    </div>`;
+
+  const res = await authFetch("/api/issues");
+  const data = await res.json();
+
+  document.getElementById("totalIssues").innerText = data.length;
+  document.getElementById("criticalBugs").innerText = data.filter(i => i.severity === "Critical").length;
+  document.getElementById("progressIssues").innerText = data.filter(i => i.status === "In Progress").length;
+  document.getElementById("resolvedIssues").innerText = data.filter(i => i.status === "Resolved").length;
+
+  const recent = [...data].sort((a, b) => b.id - a.id).slice(0, 5);
+  renderIssuesTable(recent, "recentIssues");
+  renderSeverityChart(data);
+
+  dashboardIssuesCache = data;
+  renderTrendChart(data, trendRange);
+}
+
+let dashboardIssuesCache = [];
+let trendRange = "daily";
+
+function setTrendRange(range) {
+  trendRange = range;
+  document.getElementById("trendDaily").classList.toggle("active", range === "daily");
+  document.getElementById("trendWeekly").classList.toggle("active", range === "weekly");
+  renderTrendChart(dashboardIssuesCache, range);
+}
+
+function renderTrendChart(data, range) {
+  const target = document.getElementById("trendChart");
+  if (!target) return;
+  if (!data.length) {
+    target.innerHTML = `<div class="empty-state">No issues yet — trend will build up as bugs come in.</div>`;
+    return;
+  }
+
+  const buckets = range === "daily" ? 14 : 8; // 14 days or 8 weeks
+  const bucketKey = (date) => {
+    if (range === "daily") {
+      return date.toISOString().slice(0, 10); // YYYY-MM-DD
+    }
+    // ISO week start (Monday) as the bucket key
+    const d = new Date(date);
+    const day = (d.getUTCDay() + 6) % 7;
+    d.setUTCDate(d.getUTCDate() - day);
+    return d.toISOString().slice(0, 10);
+  };
+  const bucketLabel = (key) => {
+    const d = new Date(key + "T00:00:00Z");
+    return range === "daily"
+      ? d.toLocaleDateString(undefined, { month: "short", day: "numeric" })
+      : "wk " + d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  };
+
+  // Build ordered bucket keys ending today
+  const now = new Date();
+  const keys = [];
+  for (let i = buckets - 1; i >= 0; i--) {
+    const d = new Date(now);
+    if (range === "daily") d.setUTCDate(d.getUTCDate() - i);
+    else d.setUTCDate(d.getUTCDate() - i * 7);
+    keys.push(bucketKey(d));
+  }
+  const uniqueKeys = [...new Set(keys)];
+
+  const reported = Object.fromEntries(uniqueKeys.map(k => [k, 0]));
+  const resolved = Object.fromEntries(uniqueKeys.map(k => [k, 0]));
+
+  data.forEach(i => {
+    if (i.created_at) {
+      const k = bucketKey(new Date(i.created_at));
+      if (k in reported) reported[k]++;
+    }
+    if (i.resolved_at) {
+      const k = bucketKey(new Date(i.resolved_at));
+      if (k in resolved) resolved[k]++;
+    }
+  });
+
+  const maxVal = Math.max(1, ...uniqueKeys.map(k => Math.max(reported[k], resolved[k])));
+  const barW = 14, groupGap = 34, chartH = 140, baseY = 156;
+  const groupW = barW * 2 + 6;
+  const width = Math.max(400, uniqueKeys.length * (groupW + groupGap));
+
+  let bars = "";
+  uniqueKeys.forEach((k, idx) => {
+    const gx = idx * (groupW + groupGap) + 20;
+    const rH = (reported[k] / maxVal) * chartH;
+    const sH = (resolved[k] / maxVal) * chartH;
+    bars += `
+      <rect x="${gx}" y="${baseY - rH}" width="${barW}" height="${rH}" rx="3" fill="#ffb84d" />
+      <text x="${gx + barW/2}" y="${baseY - rH - 5}" text-anchor="middle" class="trend-count-label">${reported[k] || ""}</text>
+      <rect x="${gx + barW + 6}" y="${baseY - sH}" width="${barW}" height="${sH}" rx="3" fill="#7ee081" />
+      <text x="${gx + barW + 6 + barW/2}" y="${baseY - sH - 5}" text-anchor="middle" class="trend-count-label">${resolved[k] || ""}</text>
+      <text x="${gx + groupW/2}" y="${baseY + 16}" text-anchor="middle" class="trend-bar-label">${bucketLabel(k)}</text>
+    `;
+  });
+
+  target.innerHTML = `<svg width="${width}" height="180" viewBox="0 0 ${width} 180">
+    <line x1="0" y1="${baseY}" x2="${width}" y2="${baseY}" stroke="#2e2740" stroke-width="1" />
+    ${bars}
+  </svg>`;
+}
+
+function renderSeverityChart(data) {
+  const counts = { Critical: 0, Major: 0, Minor: 0 };
+  data.forEach(i => { if (counts[i.severity] !== undefined) counts[i.severity]++; });
+  const total = counts.Critical + counts.Major + counts.Minor;
+  const colors = { Critical: "#ff7a6b", Major: "#ffb84d", Minor: "#7ee081" };
+
+  const target = document.getElementById("severityChart");
+  if (!total) {
+    target.innerHTML = `<div class="empty-state" style="width:100%">No issues to chart yet.</div>`;
+    return;
+  }
+
+  const radius = 42, circumference = 2 * Math.PI * radius;
+  let offset = 0;
+  let segments = "";
+  ["Critical", "Major", "Minor"].forEach(key => {
+    const frac = counts[key] / total;
+    const len = frac * circumference;
+    segments += `<circle cx="60" cy="60" r="${radius}" fill="none" stroke="${colors[key]}"
+      stroke-width="14" stroke-dasharray="${len} ${circumference - len}"
+      stroke-dashoffset="${-offset}" transform="rotate(-90 60 60)" />`;
+    offset += len;
+  });
+
+  const legendRows = ["Critical", "Major", "Minor"].map(key => `
+    <div class="row"><span class="dot" style="background:${colors[key]}"></span>${key}<b>${counts[key]}</b></div>
+  `).join("");
+
+  target.innerHTML = `
+    <svg width="120" height="120" viewBox="0 0 120 120">${segments}</svg>
+    <div class="chart-legend">${legendRows}</div>`;
+}
+
+function stripIssueMetadata(description) {
+  return (description || "")
+    .replace(/^\s*OS:\s*.*$/gim, "")
+    .replace(/^\s*Browser:\s*.*$/gim, "")
+    .replace(/^\s*Steps(?:\s+to\s+reproduce)?:\s*[\s\S]*?(?=\n\s*(?:Expected|Actual|OS:|Browser:)|$)/gim, "")
+    .replace(/^\s*Expected:\s*.*$/gim, "")
+    .replace(/^\s*Actual:\s*.*$/gim, "")
+    .replace(/\n{2,}/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+function extractIssueMeta(issue) {
+  const raw = issue && issue.description ? issue.description : "";
+  const text = raw.replace(/\r/g, "").trim();
+  const match = (pattern) => {
+    const result = text.match(pattern);
+    return result ? result[1].trim() : "Unknown";
+  };
+
+  const os = match(/OS:\s*([^|\n]+)/i) || "Unknown";
+  const browser = match(/Browser:\s*([^|\n]+)/i) || "Unknown";
+  const steps = match(/Steps(?:\s+to\s+reproduce)?:\s*([\s\S]*?)(?=\n\s*(?:Expected|Actual|OS:|Browser:)|$)/i) || "Not provided";
+
+  return {
+    os: os || "Unknown",
+    browser: browser || "Unknown",
+    steps: steps || "Not provided",
+  };
+}
+
+function renderIssuesTable(data, targetId) {
+  if (!data.length) {
+    document.getElementById(targetId).innerHTML = `<div class="empty-state">No issues yet. Filed bugs will show up here.</div>`;
+    return;
+  }
+  let html = "<div class='issue-list'>";
+  data.forEach(i => {
+    const rawDesc = (i.description || "").replace(/\n/g, " ");
+    const cleanSummary = stripIssueMetadata(i.description || "");
+    const shortDesc = (cleanSummary || rawDesc).length > 90 ? (cleanSummary || rawDesc).slice(0, 90) + "…" : (cleanSummary || rawDesc) || "No description";
+    const detail = extractIssueMeta(i);
+    html += `<div class="issue-card">
+      <div class="issue-main">
+        <div class="issue-title-row">
+          <span class="issue-id">#${i.id}</span>
+          <span class="issue-title">${escapeHtml(i.title)}</span>
+        </div>
+        <div class="issue-desc" title="${escapeHtml(cleanSummary || rawDesc)}">${escapeHtml(shortDesc)}</div>
+        <div class="issue-detail-line">OS: ${escapeHtml(detail.os)} | Browser: ${escapeHtml(detail.browser)} | Steps: ${escapeHtml(detail.steps)}</div>
+        <div class="issue-actions-row">
+          <button class="compact-action" onclick="suggestResolutionForIssue(${i.id})">Suggest Resolution</button>
+          <button class="compact-action" onclick="findDuplicateForIssue(${i.id})">Find Duplicate</button>
+        </div>
+      </div>
+      <div class="issue-meta">
+        <span class="pill sev-${i.severity}">${i.severity || "—"}</span>
+        <span class="status-pill status-${i.status.replace(' ', '')}">${i.status}</span>
+        <span class="row-actions">
+          <button onclick='editIssue(${JSON.stringify(i)})'>Edit</button>
+          <button class="del" onclick="deleteIssue(${i.id})">Delete</button>
+        </span>
+      </div>
+    </div>`;
+  });
+  html += "</div>";
+  document.getElementById(targetId).innerHTML = html;
+}
+
+async function loadIssues() {
+  setActiveNav("navIssues");
+  document.getElementById("mainContent").innerHTML = `
+    <h1>Issues</h1>
+    <p class="page-sub">$ bugflow issues --list</p>
+    <div class="toolbar"><span></span><button class="btn btn-primary" onclick="openModal()">+ Report Issue</button></div>
+    <div id="issuesTableFull"></div>`;
+  const res = await authFetch("/api/issues");
+  const data = await res.json();
+  renderIssuesTable(data, "issuesTableFull");
+}
+
+async function loadProjects() {
+  setActiveNav("navProjects");
+  document.getElementById("mainContent").innerHTML = `
+    <h1>Projects</h1>
+    <p class="page-sub">$ bugflow projects --list</p>
+    <div class="toolbar"><span></span><button class="btn btn-coral" data-role-project-create onclick="openProjectModal()">+ Create Project</button></div>
+    <div id="projectsTable"></div>`;
+  applyRoleVisibility();
+  const res = await authFetch("/api/projects");
+  const projects = await res.json();
+
+  if (!projects.length) {
+    document.getElementById("projectsTable").innerHTML = `<div class="empty-state">No projects yet. Create one to start filing issues against it.</div>`;
+    return;
+  }
+  let html = "<table><tr><th>ID</th><th>Name</th><th>Description</th><th>Actions</th></tr><tbody>";
+  projects.forEach(p => {
+    const deleteButton = canManageProjects()
+      ? `<button class="del" data-role-project-delete onclick="deleteProject(${p.id})">Delete</button>`
+      : "";
+    html += `<tr>
+      <td>#${p.id}</td>
+      <td>${escapeHtml(p.name)}</td>
+      <td>${escapeHtml(p.description || '—')}</td>
+      <td class="row-actions">${deleteButton}</td>
+    </tr>`;
+  });
+  html += "</tbody></table>";
+  document.getElementById("projectsTable").innerHTML = html;
+  applyRoleVisibility();
+}
+
+function showUserManagementMessage(message, isSuccess) {
+  const target = document.getElementById("userManagementMessage");
+  if (!target) return;
+  target.textContent = message;
+  target.className = `admin-message ${isSuccess ? "success" : "error"}`;
+}
+
+async function updateUserRole(userId, select) {
+  const role = select.value;
+  const previousRole = select.dataset.previousRole || role;
+
+  try {
+    const res = await authFetch(`/api/admin/users/${userId}/role`, {
+      method: "PUT",
+      body: JSON.stringify({ role })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || "Failed to update role");
+    }
+
+    const roleCell = document.querySelector(`#user-role-${userId}`);
+    if (roleCell) roleCell.textContent = role;
+    select.dataset.previousRole = role;
+    showUserManagementMessage("Role updated successfully.", true);
+  } catch (err) {
+    select.value = previousRole;
+    showUserManagementMessage(err.message || "Unable to update role.", false);
+  }
+}
+
+async function showRecentActivity() {
+  setActiveNav("navRecentActivity");
+  document.getElementById("mainContent").innerHTML = `
+    <h1>🕘 Recent Activity</h1>
+    <p class="page-sub">$ bugflow activities --recent</p>
+    <div id="activityList"></div>`;
+
+  try {
+    const res = await authFetch("/api/activities");
+    const activities = await res.json();
+    
+    if (!activities || activities.length === 0) {
+      document.getElementById("activityList").innerHTML = `<div class="empty-state">No recent activity yet.</div>`;
+      return;
+    }
+
+    let html = '<div class="activity-list">';
+    
+    activities.forEach(activity => {
+      const roleIcon = getRoleIcon(activity.user_role);
+      const relativeTime = getRelativeTime(new Date(activity.created_at));
+      const displayName = getDisplayNameFromUsername(activity.username);
+      
+      // Build activity message with proper phrasing
+      let message = `${displayName} ${activity.activity_message}`;
+      
+      html += `<div class="activity-card">
+        <div class="activity-content">
+          <div class="activity-text">${roleIcon} ${escapeHtml(message)}</div>
+          <div class="activity-time">${escapeHtml(relativeTime)}</div>
+        </div>
+      </div>`;
+    });
+    
+    html += '</div>';
+    document.getElementById("activityList").innerHTML = html;
+  } catch (err) {
+    console.error("Error fetching activities:", err);
+    document.getElementById("activityList").innerHTML = `<div class="empty-state">Unable to load recent activity.</div>`;
+  }
+}
+
+function getRoleIcon(role) {
+  switch(role) {
+    case 'Admin': return '👨‍💼';
+    case 'Developer': return '👨‍💻';
+    case 'Tester': return '🧪';
+    default: return '👤';
+  }
+}
+
+function getRelativeTime(date) {
+  const now = new Date();
+  const seconds = Math.floor((now - date) / 1000);
+  
+  if (seconds < 60) return 'Just now';
+  
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} min${minutes > 1 ? 's' : ''} ago`;
+  
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hour${hours > 1 ? 's' : ''} ago`;
+  
+  const days = Math.floor(hours / 24);
+  if (days === 1) return 'Yesterday';
+  if (days < 7) return `${days} days ago`;
+  
+  return date.toLocaleDateString();
+}
+
+function getDisplayNameFromUsername(username) {
+  const displayNames = {
+    admin: "Arun",
+    david: "David",
+    tharun: "Tharun"
+  };
+  return displayNames[username] || username || "User";
+}
+
+async function showUserManagement() {
+  setActiveNav("navUsers");
+  const currentUserId = getCurrentUserId();
+  document.getElementById("mainContent").innerHTML = `
+    <h1>User Management</h1>
+    <p class="page-sub">$ bugflow users --manage</p>
+    <div id="userManagementMessage" class="admin-message"></div>
+    <div class="panel">
+      <div id="userManagementTable"></div>
+    </div>`;
+
+  try {
+    const res = await authFetch("/api/admin/users");
+    const users = await res.json();
+    if (!Array.isArray(users) || !users.length) {
+      document.getElementById("userManagementTable").innerHTML = `<div class="empty-state">No users found.</div>`;
+      return;
+    }
+
+    const rows = users.map(user => {
+      const isCurrentAdmin = Number(user.id) === Number(currentUserId) && user.role === "Admin";
+      const actionCell = isCurrentAdmin
+        ? '<span class="admin-readonly">Admin</span>'
+        : `<select class="user-role-select" data-previous-role="${escapeHtml(user.role)}" onchange="updateUserRole(${user.id}, this)">
+            <option value="Tester" ${user.role === "Tester" ? "selected" : ""}>Tester</option>
+            <option value="Developer" ${user.role === "Developer" ? "selected" : ""}>Developer</option>
+          </select>`;
+
+      return `
+        <tr>
+          <td>${escapeHtml(user.username)}</td>
+          <td>${escapeHtml(user.email)}</td>
+          <td id="user-role-${user.id}">${escapeHtml(user.role)}</td>
+          <td class="row-actions">${actionCell}</td>
+        </tr>`;
+    }).join("");
+
+    document.getElementById("userManagementTable").innerHTML = `
+      <table class="user-management-table">
+        <thead>
+          <tr>
+            <th>Username</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+  } catch (err) {
+    document.getElementById("userManagementTable").innerHTML = `<div class="empty-state">Unable to load users.</div>`;
+    showUserManagementMessage(err.message || "Unable to load users.", false);
+  }
+}
+
+async function populateProjectDropdown() {
+  const res = await authFetch("/api/projects");
+  const projects = await res.json();
+  const select = document.querySelector('#issueModal select[name="project_id"]');
+  select.innerHTML = projects.length
+    ? projects.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("")
+    : `<option value="">Create a project first</option>`;
+}
+
+async function openModal() {
+  document.getElementById("issueModalTitle").innerText = "Report Issue";
+  const form = document.querySelector("#issueModal form");
+  form.reset();
+  form.issue_id.value = "";
+  document.getElementById("aiNote").innerText = "";
+  await populateProjectDropdown();
+  document.getElementById("issueModal").style.display = "flex";
+}
+
+function editIssue(issue) {
+  document.getElementById("issueModalTitle").innerText = "Edit Issue #" + issue.id;
+  populateProjectDropdown().then(() => {
+    const form = document.querySelector("#issueModal form");
+    form.issue_id.value = issue.id;
+    form.project_id.value = issue.project_id;
+    form.title.value = issue.title;
+    form.description.value = issue.description || "";
+    form.priority.value = issue.priority || "P2";
+    form.severity.value = issue.severity || "Major";
+    form.status.value = issue.status || "Reported";
+    document.getElementById("issueModal").style.display = "flex";
+  });
+}
+
+function closeModal() { document.getElementById("issueModal").style.display = "none"; }
+function openProjectModal() { 
+  if (!canManageProjects()) {
+    alert("Only Admin can create projects.");
+    return;
+  }
+  document.getElementById("projectModal").style.display = "flex"; 
+}
+function closeProjectModal() { document.getElementById("projectModal").style.display = "none"; }
+
+function closeResolutionModal() { document.getElementById("resolutionModal").style.display = "none"; }
+function closeDuplicateModal() { document.getElementById("duplicateModal").style.display = "none"; }
+
+async function suggestResolutionForIssue(issueId) {
+  const modal = document.getElementById("resolutionModal");
+  const title = document.getElementById("resolutionModalTitle");
+  const body = document.getElementById("resolutionModalBody");
+  const saveButton = document.getElementById("saveResolutionButton");
+  title.innerText = `Issue #${issueId} — Suggested Resolution`;
+  body.innerText = "Loading suggested resolution...";
+  saveButton.dataset.issueId = String(issueId);
+  saveButton.disabled = false;
+  modal.style.display = "flex";
+
+  try {
+    const res = await authFetch(`/api/issues/${issueId}/suggest-resolution`, { method: "POST" });
+    const ct = res.headers.get('content-type') || '';
+    if (!ct.includes('application/json')) {
+      const text = await res.text();
+      body.innerText = 'Server error: expected JSON but received HTML. ' + (text || '');
+      saveButton.disabled = true;
+      return;
+    }
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || "Could not suggest a resolution");
+    }
+    body.innerText = data.resolution || "No resolution suggestion returned.";
+    saveButton.innerText = data.saved ? "Saved Resolution" : "Save Resolution";
+    saveButton.disabled = false;
+  } catch (err) {
+    body.innerText = err.message || "Unable to generate a resolution.";
+    saveButton.innerText = "Save Resolution";
+    saveButton.disabled = true;
+  }
+}
+
+async function saveResolution() {
+  const issueId = document.getElementById("saveResolutionButton").dataset.issueId;
+  const content = document.getElementById("resolutionModalBody").innerText.trim();
+  if (!issueId || !content) return;
+
+  try {
+    const res = await authFetch(`/api/issues/${issueId}/resolution`, {
+      method: "PUT",
+      body: JSON.stringify({ resolution: content })
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || "Failed to save resolution");
+    }
+    document.getElementById("saveResolutionButton").innerText = "Saved Resolution";
+    document.getElementById("saveResolutionButton").disabled = true;
+    setTimeout(() => closeResolutionModal(), 400);
+  } catch (err) {
+    alert(err.message || "Could not save the resolution.");
+  }
+}
+
+async function findDuplicateForIssue(issueId) {
+  const modal = document.getElementById("duplicateModal");
+  const results = document.getElementById("duplicateResults");
+  results.innerHTML = "Checking for likely duplicates...";
+  modal.style.display = "flex";
+
+  try {
+    const res = await authFetch(`/api/issues/${issueId}/find-duplicate`, { method: "POST" });
+    const ct = res.headers.get('content-type') || '';
+    if (!ct.includes('application/json')) {
+      const text = await res.text();
+      results.innerHTML = 'Server error: expected JSON but received HTML. ' + (text || '');
+      return;
+    }
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || "Could not find duplicates");
+    }
+
+    const matches = data.matches || [];
+    if (!matches.length) {
+      results.innerHTML = "No close matches found for this issue.";
+      return;
+    }
+
+    results.innerHTML = matches.map(item => `
+      <div style="padding: 8px 0; border-bottom: 1px solid var(--card-border);">
+        <strong>#${item.id}</strong> — ${escapeHtml(item.title)}
+        <div style="color: var(--muted); font-size: 12px;">Similarity: ${item.similarity}%</div>
+      </div>
+    `).join("");
+  } catch (err) {
+    results.innerHTML = err.message || "Unable to check duplicates.";
+  }
+}
+
+async function expandWithAI() {
+  const form = document.querySelector("#issueModal form");
+  const note = document.getElementById("aiNote");
+  const description = form.description.value.trim();
+  if (!description) { note.innerText = "Type a rough description first."; return; }
+  note.innerText = "Expanding with AI...";
+  try {
+    const res = await authFetch("/api/ai-bug-helper", { method: "POST", body: JSON.stringify({ description }) });
+    const data = await res.json();
+    if (!res.ok) { note.innerText = data.error || "AI expansion failed."; return; }
+    form.title.value = data.title || form.title.value;
+    const steps = Array.isArray(data.steps_to_reproduce) ? data.steps_to_reproduce.join("\n") : "";
+    form.description.value =
+      `OS: ${data.os}\nBrowser: ${data.browser}\n\nSteps to reproduce:\n${steps}\n\n` +
+      `Expected: ${data.expected_behavior}\nActual: ${data.actual_behavior}`;
+    if (data.suggested_priority) form.priority.value = data.suggested_priority;
+    if (data.suggested_severity) form.severity.value = data.suggested_severity;
+    note.innerText = (data.note || "Expanded — review and edit before submitting.")+
+     (data.suggested_priority ? ` | Suggested Priority: ${data.suggested_priority}` : "") +
+  (data.suggested_severity ? ` | Suggested Severity: ${data.suggested_severity}` : "");
+  } catch (err) {
+    note.innerText = "Something went wrong calling the AI helper.";
+  }
+}
+
+async function submitIssue(event) {
+  event.preventDefault();
+  const form = event.target;
+  const issueId = form.issue_id.value;
+  const data = {
+    title: form.title.value,
+    description: form.description.value,
+    priority: form.priority.value,
+    severity: form.severity.value,
+    status: form.status.value,
+    project_id: parseInt(form.project_id.value, 10)
+  };
+  const url = issueId ? `/api/issues/${issueId}` : "/api/issues";
+  const method = issueId ? "PUT" : "POST";
+  const res = await authFetch(url, { method, body: JSON.stringify(data) });
+  if (res.ok) { closeModal(); showDashboard(); }
+  else { const err = await res.json(); alert(err.error || "Failed to save issue."); }
+}
+
+async function deleteIssue(id) {
+  if (!confirm("Delete this issue?")) return;
+  const res = await authFetch(`/api/issues/${id}`, { method: "DELETE" });
+  if (res.ok) { showDashboard(); } else { alert("Failed to delete issue."); }
+}
+
+async function submitProject(event) {
+  event.preventDefault();
+  const form = event.target;
+  const data = { name: form.name.value, description: form.description.value };
+  const res = await authFetch("/api/projects", { method: "POST", body: JSON.stringify(data) });
+  if (res.ok) {
+    closeProjectModal();
+    loadProjects();
+    return;
+  }
+  const text = await res.text();
+  let err;
+  try { err = JSON.parse(text); } catch { err = { error: text }; }
+  console.error("Project creation failed", res.status, err);
+  if (res.status === 401 || err.error?.toLowerCase()?.includes("signature verification") || err.msg?.toLowerCase()?.includes("signature verification")) {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    alert("Session invalid. Please log in again.");
+    window.location.href = "/login";
+    return;
+  }
+  alert("Failed to create project: " + (err.error || text || res.statusText));
+}
+
+async function deleteProject(id) {
+  if (!confirm("Delete this project and all its issues?")) return;
+  const res = await authFetch(`/api/projects/${id}`, { method: "DELETE" });
+  if (res.ok) { loadProjects(); } else { alert("Failed to delete project."); }
+}
+
+function logout() {
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
+  window.location.href = "/login";
+}
+
+(function init() {
+  const payload = decodeToken();
+  if (!payload) { window.location.href = "/login"; return; }
+  const displayName = getDisplayName();
+  document.getElementById("roleBadge").innerText = payload.role || "User";
+
+  document.getElementById("usernameLabel").innerText = displayName;
+  document.getElementById("avatarCircle").innerText = displayName.charAt(0).toUpperCase();
+
+  applyRoleVisibility();
+  showDashboard();
+})();
+</script>
+</body>
+</html>

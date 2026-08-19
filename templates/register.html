@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>BugFlow — Create Account</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ink: #0f0d18;
+            --panel: #17131f;
+            --card: #1c1826;
+            --card-border: #2e2740;
+            --moss: #7ee081;
+            --amber: #ffb84d;
+            --coral: #ff7a6b;
+            --text: #f1eef7;
+            --muted: #948da8;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            font-family: 'Inter', sans-serif;
+            background: var(--ink);
+            color: var(--text);
+        }
+
+        /* ---------- Left: terminal / bug habitat panel ---------- */
+        .stage {
+            flex: 1.1;
+            position: relative;
+            background:
+                radial-gradient(circle at 20% 25%, rgba(255,122,107,0.09), transparent 40%),
+                radial-gradient(circle at 80% 75%, rgba(255,184,77,0.07), transparent 45%),
+                var(--panel);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 48px;
+        }
+        .stage::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+            background-size: 34px 34px;
+        }
+        .brand {
+            position: relative;
+            z-index: 2;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        .brand span { color: var(--coral); }
+
+        .console {
+            position: relative;
+            z-index: 2;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 13px;
+            color: var(--muted);
+            line-height: 1.9;
+        }
+        .console .ok { color: var(--moss); }
+        .console .caret {
+            display: inline-block;
+            width: 7px; height: 14px;
+            background: var(--coral);
+            margin-left: 2px;
+            animation: blink 1.1s step-end infinite;
+            vertical-align: middle;
+        }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        /* Hatching / new-bug motif for registration */
+        .bug-track { position: absolute; z-index: 1; }
+        .bug-track.t1 { top: 24%; left: 0; width: 100%; }
+        .bug-track.t2 { top: 66%; left: 0; width: 100%; }
+        .bug {
+            width: 26px;
+            animation: crawl 15s linear infinite;
+            filter: drop-shadow(0 4px 8px rgba(0,0,0,0.4));
+        }
+        @keyframes crawl {
+            0%   { transform: translateX(-40px); opacity: 0; }
+            6%   { opacity: 1; }
+            50%  { transform: translateX(calc(100vw * 0.34)); }
+            100% { transform: translateX(calc(100vw * 0.62 + 40px)); opacity: 1; }
+        }
+        .t2 .bug { animation-name: crawl-rev; animation-duration: 19s; transform: scaleX(-1); }
+        @keyframes crawl-rev {
+            0%   { transform: scaleX(-1) translateX(40px); opacity: 0; }
+            6%   { opacity: 1; }
+            100% { transform: scaleX(-1) translateX(calc(-100vw * 0.7)); }
+        }
+        .leg { animation: wiggle 0.35s ease-in-out infinite alternate; transform-origin: top center; }
+        .leg:nth-child(even) { animation-delay: 0.17s; }
+        @keyframes wiggle { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+
+        .tagline {
+            position: relative;
+            z-index: 2;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 15px;
+            color: var(--muted);
+            max-width: 360px;
+        }
+        .tagline b { color: var(--text); }
+
+        /* ---------- Right: auth card ---------- */
+        .auth-wrap {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+        }
+        .card {
+            width: 100%;
+            max-width: 360px;
+        }
+        .eyebrow {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            color: var(--coral);
+            letter-spacing: 1px;
+            margin: 0 0 8px;
+        }
+        .card h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 28px;
+            margin: 0 0 6px;
+        }
+        .card p.sub {
+            color: var(--muted);
+            margin: 0 0 28px;
+            font-size: 14px;
+        }
+        label {
+            display: block;
+            font-size: 12px;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--muted);
+            margin: 18px 0 6px;
+        }
+        input {
+            width: 100%;
+            padding: 12px 14px;
+            background: var(--card);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 14px;
+            font-family: 'Inter', sans-serif;
+            transition: border-color 0.15s ease;
+        }
+        input:focus {
+            outline: none;
+            border-color: var(--coral);
+        }
+        .hint {
+            font-size: 11.5px;
+            color: var(--muted);
+            margin-top: 5px;
+        }
+        button[type="submit"] {
+            position: relative;
+            width: 100%;
+            margin-top: 26px;
+            padding: 13px;
+            background: var(--coral);
+            color: #2a0f0a;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            overflow: hidden;
+            transition: transform 0.12s ease, background 0.15s ease;
+        }
+        button[type="submit"]:hover { background: #ff9a8e; }
+        button[type="submit"]:active { transform: scale(0.98); }
+        button[type="submit"].hatch { animation: hatch 0.4s ease; }
+        @keyframes hatch {
+            0%   { transform: scale(1); }
+            40%  { transform: scale(1.06); background: var(--moss); }
+            100% { transform: scale(1); }
+        }
+
+        #errorMsg {
+            color: #ff8080;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12.5px;
+            min-height: 18px;
+            margin-top: 14px;
+        }
+        .switch {
+            margin-top: 24px;
+            font-size: 13.5px;
+            color: var(--muted);
+        }
+        .switch a { color: var(--coral); text-decoration: none; font-weight: 600; }
+        .switch a:hover { text-decoration: underline; }
+
+        @media (max-width: 860px) {
+            .stage { display: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="stage">
+        <div class="brand">Bug<span>Flow</span></div>
+
+        <div class="bug-track t1">
+            <svg class="bug" viewBox="0 0 60 44" xmlns="http://www.w3.org/2000/svg">
+                <g>
+                    <ellipse cx="24" cy="24" rx="18" ry="14" fill="#ff7a6b"/>
+                    <line x1="24" y1="10" x2="24" y2="38" stroke="#6a1c12" stroke-width="1.5"/>
+                    <circle cx="15" cy="19" r="2.6" fill="#3a0f09"/>
+                    <circle cx="15" cy="29" r="2.6" fill="#3a0f09"/>
+                    <circle cx="30" cy="19" r="2.6" fill="#3a0f09"/>
+                    <circle cx="30" cy="29" r="2.6" fill="#3a0f09"/>
+                    <circle cx="9" cy="24" r="6" fill="#2a0f09"/>
+                    <line x1="6" y1="19" x2="1" y2="13" stroke="#2a0f09" stroke-width="1.6" stroke-linecap="round"/>
+                    <line x1="6" y1="29" x2="1" y2="35" stroke="#2a0f09" stroke-width="1.6" stroke-linecap="round"/>
+                    <g class="leg"><line x1="14" y1="16" x2="6" y2="8" stroke="#2a0f09" stroke-width="1.8" stroke-linecap="round"/></g>
+                    <g class="leg"><line x1="14" y1="32" x2="6" y2="40" stroke="#2a0f09" stroke-width="1.8" stroke-linecap="round"/></g>
+                    <g class="leg"><line x1="30" y1="14" x2="24" y2="4" stroke="#2a0f09" stroke-width="1.8" stroke-linecap="round"/></g>
+                    <g class="leg"><line x1="30" y1="34" x2="24" y2="44" stroke="#2a0f09" stroke-width="1.8" stroke-linecap="round"/></g>
+                    <g class="leg"><line x1="40" y1="17" x2="48" y2="10" stroke="#2a0f09" stroke-width="1.8" stroke-linecap="round"/></g>
+                    <g class="leg"><line x1="40" y1="31" x2="48" y2="38" stroke="#2a0f09" stroke-width="1.8" stroke-linecap="round"/></g>
+                </g>
+            </svg>
+        </div>
+        <div class="bug-track t2">
+            <svg class="bug" viewBox="0 0 60 44" xmlns="http://www.w3.org/2000/svg">
+                <g>
+                    <ellipse cx="24" cy="24" rx="15" ry="11" fill="#ffb84d"/>
+                    <line x1="24" y1="13" x2="24" y2="35" stroke="#5c3a0d" stroke-width="1.4"/>
+                    <circle cx="10" cy="24" r="5" fill="#3a2409"/>
+                    <g class="leg"><line x1="15" y1="18" x2="8" y2="11" stroke="#3a2409" stroke-width="1.5" stroke-linecap="round"/></g>
+                    <g class="leg"><line x1="15" y1="30" x2="8" y2="37" stroke="#3a2409" stroke-width="1.5" stroke-linecap="round"/></g>
+                    <g class="leg"><line x1="29" y1="15" x2="23" y2="6" stroke="#3a2409" stroke-width="1.5" stroke-linecap="round"/></g>
+                    <g class="leg"><line x1="29" y1="33" x2="23" y2="42" stroke="#3a2409" stroke-width="1.5" stroke-linecap="round"/></g>
+                </g>
+            </svg>
+        </div>
+
+        <div class="console">
+            <div>$ bugflow onboard --new-teammate</div>
+            <div class="ok">✓ workspace provisioned</div>
+            <div class="ok">✓ ready for your first report</div>
+            <div>$ awaiting account details<span class="caret"></span></div>
+        </div>
+
+        <div class="tagline">Join the team keeping <b>every bug</b> tracked from first report to last fix.</div>
+    </div>
+
+    <div class="auth-wrap">
+        <div class="card">
+            <p class="eyebrow">$ create_account --new</p>
+            <h1>Create your account</h1>
+            <p class="sub">Takes about ten seconds. No credit card, no larvae.</p>
+
+            <form id="registerForm">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" placeholder="alice" required autocomplete="username">
+
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" placeholder="alice@example.com" autocomplete="email">
+
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" placeholder="••••••••" required minlength="8" autocomplete="new-password">
+                <div class="hint">At least 8 characters.</div>
+
+                <p id="errorMsg"></p>
+                <button type="submit" id="submitBtn">Create account</button>
+            </form>
+
+            <p class="switch">Already have an account? <a href="/login">Sign in</a></p>
+        </div>
+    </div>
+
+    <script>
+    document.getElementById("registerForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const form = e.target;
+        const errorEl = document.getElementById("errorMsg");
+        const btn = document.getElementById("submitBtn");
+        errorEl.textContent = "";
+
+        try {
+            const res = await fetch("/register", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    username: form.username.value,
+                    email: form.email.value,
+                    password: form.password.value
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                errorEl.textContent = "✗ " + (data.error || "Registration failed.");
+                return;
+            }
+
+            btn.classList.add("hatch");
+            btn.textContent = "Account hatched ✓";
+
+            const loginRes = await fetch("/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    username: form.username.value,
+                    password: form.password.value
+                })
+            });
+            const loginData = await loginRes.json();
+            if (loginRes.ok) {
+                localStorage.setItem("token", loginData.access_token);
+                localStorage.setItem("user", JSON.stringify(loginData.user));
+                setTimeout(() => { window.location.href = "/dashboard"; }, 380);
+            } else {
+                setTimeout(() => { window.location.href = "/login"; }, 380);
+            }
+        } catch (err) {
+            errorEl.textContent = "✗ Something went wrong. Please try again.";
+        }
+    });
+    </script>
+</body>
+</html>
